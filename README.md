@@ -1,0 +1,80 @@
+# Claudinho Assistente
+
+Assistente de voz para Windows, ativado pela frase **"oi claudinho"**, que executa tarefas no PC por comandos de voz chamados de **protocolos**.
+
+O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.com/vosk/): nenhum áudio sai do seu computador.
+
+> 🚧 Projeto em desenvolvimento, construído em etapas.
+
+## Funcionalidades
+
+- [x] Reconhecimento de voz em português pelo microfone
+- [ ] Palavra de ativação "oi claudinho"
+- [ ] Respostas em voz alta
+- [ ] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
+- [ ] Integração com o Claude
+
+## Tecnologias
+
+- [Python 3.10+](https://www.python.org/)
+- [Vosk](https://alphacephei.com/vosk/): reconhecimento de voz offline
+- [sounddevice](https://python-sounddevice.readthedocs.io/): captura de áudio do microfone
+
+## Como rodar
+
+### Pré-requisitos
+
+- Windows 10 ou 11
+- Python 3.10 ou superior
+- Um microfone
+
+### Instalação
+
+1. Clone o repositório:
+   ```powershell
+   git clone https://github.com/g4bri3llucas/claudinho-assistente.git
+   cd claudinho-assistente
+   ```
+2. Crie e ative o ambiente virtual:
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+3. Instale as dependências:
+   ```powershell
+   pip install -r requirements.txt
+   ```
+4. Baixe o modelo de voz em português:
+   ```powershell
+   mkdir modelos
+   Invoke-WebRequest https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip -OutFile modelos\modelo.zip
+   Expand-Archive modelos\modelo.zip -DestinationPath modelos
+   Remove-Item modelos\modelo.zip
+   ```
+
+### Uso
+
+```powershell
+python teste_microfone.py
+```
+
+Fale perto do microfone e o texto reconhecido aparece no terminal. Para sair, aperte `Ctrl + C`.
+
+## Estrutura do projeto
+
+```
+claudinho-assistente/
+├── modelos/              # Modelo de voz (baixado à parte, fora do Git)
+├── teste_microfone.py    # Teste de reconhecimento de voz
+├── requirements.txt      # Dependências do projeto
+├── LICENSE
+└── README.md
+```
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
+
+## Autor
+
+Feito por **Gabriel**: [GitHub](https://github.com/g4bri3llucasO) · [LinkedIn](www.linkedin.com/in/gabriel-lucas-893a342bb)
