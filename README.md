@@ -10,7 +10,7 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 
 - [x] Reconhecimento de voz em português pelo microfone
 - [x] Palavra de ativação "oi claudinho"
-- [ ] Respostas em voz alta
+- [x] Respostas em voz alta
 - [ ] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
 - [ ] Integração com o Claude
 
@@ -25,7 +25,7 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 ### Pré-requisitos
 
 - Windows 10 ou 11
-- Python 3.10 ou superior
+- Python 3.12
 - Um microfone
 
 ### Instalação
@@ -67,15 +67,18 @@ O Claudinho fica "dormindo" até ouvir **"oi claudinho"**. Você pode:
 
 Se nenhum comando for dito em 8 segundos, ele volta a dormir. Para sair, aperte `Ctrl + C`.
 
-Para testar só o microfone, sem o assistente, use `python teste_microfone.py`.
+- `python teste_microfone.py`: só o reconhecimento de voz
+- `python teste_voz.py`: só a voz do Claudinho
 
 ## Estrutura do projeto
 
 ```
 claudinho-assistente/
-├── modelos/              # Modelo de voz (baixado à parte, fora do Git)
+├── modelos/              # Modelo de reconhecimento de voz (fora do Git)
+├── vozes/                # Voz do Piper (fora do Git)
 ├── claudinho.py          # Assistente principal
-├── teste_microfone.py    # Teste de reconhecimento de voz
+├── teste_microfone.py    # Teste do reconhecimento de voz
+├── teste_voz.py          # Teste da síntese de voz
 ├── requirements.txt      # Dependências do projeto
 ├── .gitignore
 ├── LICENSE
