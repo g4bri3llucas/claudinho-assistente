@@ -4,10 +4,13 @@ import queue
 import sys
 import time
 
+import numpy as np
 import sounddevice as sd
+from piper import PiperVoice
 from vosk import Model, KaldiRecognizer
 
 CAMINHO_MODELO = "modelos/vosk-model-small-pt-0.3"
+CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"  # 🆕 NOVO
 TAXA_AMOSTRAGEM = 16000
 
 
@@ -63,14 +66,60 @@ def carregar_reconhecedor():
     return KaldiRecognizer(modelo, TAXA_AMOSTRAGEM)
 
 
+def carregar_voz():
+    """Carrega a voz do Piper. Devolve a voz pronta, ou None se der erro."""
+    if not os.path.isfile(CAMINHO_VOZ):
+        print(f"ERRO: arquivo de voz não encontrado em {os.path.abspath(CAMINHO_VOZ)}", flush=True)
+        return None
+
+    print("Carregando a voz...", flush=True)
+    try:
+        voz = PiperVoice.load(CAMINHO_VOZ)
+    except Exception as erro:
+        print(f"ERRO ao carregar a voz: {erro}", flush=True)
+        return None
+    print("Voz carregada!", flush=True)
+
+    return voz
+
+
+def falar(voz, texto):
+    """Transforma o texto em áudio com o Piper e toca no alto-falante."""
+    pedacos = [pedaco.audio_int16_bytes for pedaco in voz.synthesize(texto)]
+    audio = np.frombuffer(b"".join(pedacos), dtype=np.int16)
+
+    sd.play(audio, voz.config.sample_rate)
+    sd.wait()
+
+
+def descartar_audio_acumulado(reconhecedor):
+    """Joga fora o áudio captado enquanto o Claudinho falava, para ele não ouvir a própria voz."""
+    while not fila_audio.empty():
+        fila_audio.get_nowait()
+    reconhecedor.Reset()
+
+
+def responder(voz, reconhecedor, texto):
+    """Mostra a resposta na tela, fala em voz alta e limpa o áudio acumulado."""
+    print(f"Claudinho: {texto}", flush=True)
+    falar(voz, texto)
+    descartar_audio_acumulado(reconhecedor)
+
+
 def executar_comando(comando):
-    """Por enquanto só mostra o comando. Na etapa 4, os protocolos entram aqui."""
+    """Por enquanto só repete o comando. Na etapa 4, os protocolos entram aqui."""
     print(f"Comando reconhecido: {comando}", flush=True)
+    return f"Entendi: {comando}"
 
 
 def main():
     reconhecedor = carregar_reconhecedor()
     if reconhecedor is None:
+        return
+
+
+    voz = carregar_voz()
+    if voz is None:
         return
 
     acordado = False
@@ -100,18 +149,20 @@ def main():
                 continue
 
             if acordado:
-                executar_comando(texto)
+                resposta = executar_comando(texto)
+                responder(voz, reconhecedor, resposta)
                 acordado = False
                 print("Voltando a dormir...", flush=True)
             elif PALAVRA_ATIVACAO in texto:
                 resto = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
                 if resto:
-                    executar_comando(resto)
+                    resposta = executar_comando(resto)
+                    responder(voz, reconhecedor, resposta)
                     print("Voltando a dormir...", flush=True)
                 else:
+                    responder(voz, reconhecedor, "Sim?")
                     acordado = True
                     hora_que_acordou = time.time()
-                    print("Sim? Estou ouvindo...", flush=True)
 
 
 if __name__ == "__main__":

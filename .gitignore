@@ -3,6 +3,7 @@
 
 # Modelos de voz
 modelos/
+vozes/
 
 # Cache do Python
 __pycache__/
