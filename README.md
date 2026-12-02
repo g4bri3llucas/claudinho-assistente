@@ -9,7 +9,7 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 ## Funcionalidades
 
 - [x] Reconhecimento de voz em português pelo microfone
-- [ ] Palavra de ativação "oi claudinho"
+- [x] Palavra de ativação "oi claudinho"
 - [ ] Respostas em voz alta
 - [ ] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
 - [ ] Integração com o Claude
@@ -54,19 +54,30 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 
 ### Uso
 
+Inicie o assistente:
+
 ```powershell
-python teste_microfone.py
+python claudinho.py
 ```
 
-Fale perto do microfone e o texto reconhecido aparece no terminal. Para sair, aperte `Ctrl + C`.
+O Claudinho fica "dormindo" até ouvir **"oi claudinho"**. Você pode:
+
+- Dizer **"oi claudinho"**, esperar o `Sim? Estou ouvindo...` e falar o comando
+- Ou falar tudo de uma vez: **"oi claudinho abre o navegador"**
+
+Se nenhum comando for dito em 8 segundos, ele volta a dormir. Para sair, aperte `Ctrl + C`.
+
+Para testar só o microfone, sem o assistente, use `python teste_microfone.py`.
 
 ## Estrutura do projeto
 
 ```
 claudinho-assistente/
 ├── modelos/              # Modelo de voz (baixado à parte, fora do Git)
+├── claudinho.py          # Assistente principal
 ├── teste_microfone.py    # Teste de reconhecimento de voz
 ├── requirements.txt      # Dependências do projeto
+├── .gitignore
 ├── LICENSE
 └── README.md
 ```
