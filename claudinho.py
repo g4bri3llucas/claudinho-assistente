@@ -3,6 +3,7 @@ import os
 import queue
 import sys
 import time
+
 import sounddevice as sd
 from vosk import Model, KaldiRecognizer
 
@@ -61,6 +62,7 @@ def carregar_reconhecedor():
 
     return KaldiRecognizer(modelo, TAXA_AMOSTRAGEM)
 
+
 def executar_comando(comando):
     """Por enquanto só mostra o comando. Na etapa 4, os protocolos entram aqui."""
     print(f"Comando reconhecido: {comando}", flush=True)
@@ -97,7 +99,7 @@ def main():
             if not texto:
                 continue
 
-            if not acordado:
+            if acordado:
                 executar_comando(texto)
                 acordado = False
                 print("Voltando a dormir...", flush=True)
