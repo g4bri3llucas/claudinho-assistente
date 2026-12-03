@@ -12,7 +12,7 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 - [x] Palavra de ativação "oi claudinho"
 - [x] Respostas em voz alta
 - [x] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
-- [ ] Integração com o Claude
+- [x] Integração com o Claude
 
 ## 🗣️ Comandos disponíveis
 
@@ -28,12 +28,20 @@ O Claudinho entende frases parecidas: se o reconhecimento de voz ouvir "abril na
 
 Para criar um comando novo, escreva uma função no `comandos.py` que devolve o texto da resposta e adicione uma linha no dicionário `COMANDOS`.
 
+## 🔐 Segurança <!-- 🆕 NOVO: seção inteira -->
+
+- **Allowlist de comandos:** o texto ouvido só escolhe uma função de uma lista fixa e nunca é executado direto no sistema.
+- **Claude em modo restrito:** o Claude Code é chamado com `--disallowedTools "*"`, sem nenhuma ferramenta, então ele só consegue responder em texto, sem ler arquivos, editar nada ou rodar comandos.
+- **Sem shell:** a pergunta é passada ao Claude Code como argumento de uma lista no `subprocess`, sem passar pelo terminal, o que evita injeção de comandos.
+
 ## Tecnologias
 
 - [Python 3.10+](https://www.python.org/)
 - [Vosk](https://alphacephei.com/vosk/): reconhecimento de voz offline
 - [sounddevice](https://python-sounddevice.readthedocs.io/): captura de áudio do microfone
 - [Piper](https://github.com/OHF-Voice/piper1-gpl): síntese de voz neural offline (voz `pt_BR-faber-medium`)
+- [Claude Code](https://code.claude.com/): respostas às perguntas, usando o modelo Haiku
+
 
 ## Como rodar
 
@@ -41,7 +49,9 @@ Para criar um comando novo, escreva uma função no `comandos.py` que devolve o 
 
 - Windows 10 ou 11
 - Python 3.12
-- Um microfone
+- Um microfone e alto-falante
+- [Claude Code](https://code.claude.com/) instalado e logado com uma assinatura do Claude (opcional: sem ele, os modos funcionam, mas as perguntas livres não)
+
 
 ### Instalação
 
@@ -52,19 +62,25 @@ Para criar um comando novo, escreva uma função no `comandos.py` que devolve o 
    ```
 2. Crie e ative o ambiente virtual:
    ```powershell
-   python -m venv .venv
+   py -3.12 -m venv .venv
    .venv\Scripts\Activate.ps1
    ```
 3. Instale as dependências:
    ```powershell
    pip install -r requirements.txt
    ```
-4. Baixe o modelo de voz em português:
+4. Baixe o modelo de reconhecimento de voz:
    ```powershell
    mkdir modelos
    Invoke-WebRequest https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip -OutFile modelos\modelo.zip
    Expand-Archive modelos\modelo.zip -DestinationPath modelos
    Remove-Item modelos\modelo.zip
+   ```
+5. Baixe a voz do Claudinho:
+   ```powershell
+   mkdir vozes
+   Invoke-WebRequest https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx -OutFile vozes\pt_BR-faber-medium.onnx
+   Invoke-WebRequest https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json -OutFile vozes\pt_BR-faber-medium.onnx.json
    ```
 
 ### Uso
@@ -77,13 +93,16 @@ python claudinho.py
 
 O Claudinho fica "dormindo" até ouvir **"oi claudinho"**. Você pode:
 
-- Dizer **"oi claudinho"**, esperar o `Sim? Estou ouvindo...` e falar o comando
-- Ou falar tudo de uma vez: **"oi claudinho abre o navegador"**
+- Dizer **"oi claudinho"**, esperar ele responder **"Sim?"** e falar o comando ou a pergunta <!-- ✏️ ALTERADO -->
+- Ou falar tudo de uma vez: **"oi claudinho, modo estudo"** ou **"oi claudinho, qual é a capital da Noruega"** <!-- ✏️ ALTERADO -->
 
 Se nenhum comando for dito em 8 segundos, ele volta a dormir. Para sair, aperte `Ctrl + C`.
 
+Para testar as partes separadamente:
 - `python teste_microfone.py`: só o reconhecimento de voz
 - `python teste_voz.py`: só a voz do Claudinho
+- `python comandos.py`: os comandos, digitando em vez de falar
+- `python cerebro.py`: as perguntas ao Claude, digitando em vez de falar
 
 ## Estrutura do projeto
 
@@ -92,6 +111,8 @@ claudinho-assistente/
 ├── modelos/              # Modelo de reconhecimento de voz (fora do Git)
 ├── vozes/                # Voz do Piper (fora do Git)
 ├── claudinho.py          # Assistente principal
+├── cerebro.py            # Perguntas ao Claude via Claude Code
+├── comandos.py           # Modos e comandos de voz
 ├── teste_microfone.py    # Teste do reconhecimento de voz
 ├── teste_voz.py          # Teste da síntese de voz
 ├── requirements.txt      # Dependências do projeto
