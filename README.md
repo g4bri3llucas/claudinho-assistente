@@ -11,14 +11,29 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 - [x] Reconhecimento de voz em português pelo microfone
 - [x] Palavra de ativação "oi claudinho"
 - [x] Respostas em voz alta
-- [ ] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
+- [x] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
 - [ ] Integração com o Claude
+
+## 🗣️ Comandos disponíveis
+
+| Comando | O que faz |
+|---|---|
+| **modo estudo** | Abre o VS Code e o TryHackMe |
+| **modo jogo** | Abre a Steam |
+| **modo foco** | Abre o VS Code e o Spotify |
+| **abre o navegador** | Abre o navegador no Google |
+| **que horas são** | Fala a hora atual |
+
+O Claudinho entende frases parecidas: se o reconhecimento de voz ouvir "abril navegador", ele entende "abre o navegador".
+
+Para criar um comando novo, escreva uma função no `comandos.py` que devolve o texto da resposta e adicione uma linha no dicionário `COMANDOS`.
 
 ## Tecnologias
 
 - [Python 3.10+](https://www.python.org/)
 - [Vosk](https://alphacephei.com/vosk/): reconhecimento de voz offline
 - [sounddevice](https://python-sounddevice.readthedocs.io/): captura de áudio do microfone
+- [Piper](https://github.com/OHF-Voice/piper1-gpl): síntese de voz neural offline (voz `pt_BR-faber-medium`)
 
 ## Como rodar
 

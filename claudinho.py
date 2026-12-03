@@ -9,6 +9,8 @@ import sounddevice as sd
 from piper import PiperVoice
 from vosk import Model, KaldiRecognizer
 
+from comandos import executar_comando
+
 CAMINHO_MODELO = "modelos/vosk-model-small-pt-0.3"
 CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"  # 🆕 NOVO
 TAXA_AMOSTRAGEM = 16000
@@ -106,12 +108,6 @@ def responder(voz, reconhecedor, texto):
     descartar_audio_acumulado(reconhecedor)
 
 
-def executar_comando(comando):
-    """Por enquanto só repete o comando. Na etapa 4, os protocolos entram aqui."""
-    print(f"Comando reconhecido: {comando}", flush=True)
-    return f"Entendi: {comando}"
-
-
 def main():
     reconhecedor = carregar_reconhecedor()
     if reconhecedor is None:
@@ -149,6 +145,7 @@ def main():
                 continue
 
             if acordado:
+                print(f"Você disse: {texto}", flush=True)
                 resposta = executar_comando(texto)
                 responder(voz, reconhecedor, resposta)
                 acordado = False
@@ -156,6 +153,7 @@ def main():
             elif PALAVRA_ATIVACAO in texto:
                 resto = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
                 if resto:
+                    print(f"Você disse: {resto}", flush=True)
                     resposta = executar_comando(resto)
                     responder(voz, reconhecedor, resposta)
                     print("Voltando a dormir...", flush=True)
