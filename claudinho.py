@@ -9,10 +9,11 @@ import sounddevice as sd
 from piper import PiperVoice
 from vosk import Model, KaldiRecognizer
 
-from comandos import executar_comando
+from cerebro import perguntar_ao_claude
+from comandos import encontrar_comando, executar_comando
 
 CAMINHO_MODELO = "modelos/vosk-model-small-pt-0.3"
-CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"  # 🆕 NOVO
+CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"
 TAXA_AMOSTRAGEM = 16000
 
 
@@ -108,11 +109,23 @@ def responder(voz, reconhecedor, texto):
     descartar_audio_acumulado(reconhecedor)
 
 
+def atender(voz, reconhecedor, texto):
+    """Decide se o texto é um comando ou uma pergunta para o Claude, e responde em voz alta."""
+    print(f"Você disse: {texto}", flush=True)
+
+    if encontrar_comando(texto) is not None:
+        resposta = executar_comando(texto)
+    else:
+        responder(voz, reconhecedor, "Deixa eu pensar...")
+        resposta = perguntar_ao_claude(texto)
+
+    responder(voz, reconhecedor, resposta)
+
+
 def main():
     reconhecedor = carregar_reconhecedor()
     if reconhecedor is None:
         return
-
 
     voz = carregar_voz()
     if voz is None:
@@ -145,17 +158,13 @@ def main():
                 continue
 
             if acordado:
-                print(f"Você disse: {texto}", flush=True)
-                resposta = executar_comando(texto)
-                responder(voz, reconhecedor, resposta)
+                atender(voz, reconhecedor, texto)
                 acordado = False
                 print("Voltando a dormir...", flush=True)
             elif PALAVRA_ATIVACAO in texto:
                 resto = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
                 if resto:
-                    print(f"Você disse: {resto}", flush=True)
-                    resposta = executar_comando(resto)
-                    responder(voz, reconhecedor, resposta)
+                    atender(voz, reconhecedor, resto)
                     print("Voltando a dormir...", flush=True)
                 else:
                     responder(voz, reconhecedor, "Sim?")
