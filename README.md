@@ -10,9 +10,21 @@ O reconhecimento de voz roda **100% offline** com o [Vosk](https://alphacephei.c
 
 - [x] Reconhecimento de voz em português pelo microfone
 - [x] Palavra de ativação "oi claudinho"
-- [x] Respostas em voz alta
-- [x] Protocolos (ex.: "protocolo estudo" abre as ferramentas de estudo)
-- [x] Integração com o Claude
+- [x] Respostas em voz alta com voz neural masculina
+- [x] Modos e comandos por voz, com tolerância a erros de reconhecimento
+- [x] Perguntas livres respondidas pelo Claude
+- [x] Interface visual com um orbe pulsante que mostra o que ele está fazendo
+- [ ] Iniciar junto com o Windows
+
+## 🔵 Interface
+
+Quando o Claudinho acorda, um orbe aparece no canto inferior direito da tela, sempre por cima das outras janelas, e some quando ele volta a dormir. A cor e o ritmo do pulso mostram o estado:
+
+| Cor | Estado |
+|---|---|
+| 🟢 Verde, pulso lento | Ouvindo o seu comando |
+| 🟡 Amarelo, pulso rápido | Pensando (esperando a resposta do Claude) |
+| 🔵 Azul, pulso médio | Falando, com a legenda da resposta |
 
 ## 🗣️ Comandos disponíveis
 
@@ -28,11 +40,12 @@ O Claudinho entende frases parecidas: se o reconhecimento de voz ouvir "abril na
 
 Para criar um comando novo, escreva uma função no `comandos.py` que devolve o texto da resposta e adicione uma linha no dicionário `COMANDOS`.
 
-## 🔐 Segurança <!-- 🆕 NOVO: seção inteira -->
+## 🔐 Segurança
 
 - **Allowlist de comandos:** o texto ouvido só escolhe uma função de uma lista fixa e nunca é executado direto no sistema.
 - **Claude em modo restrito:** o Claude Code é chamado com `--disallowedTools "*"`, sem nenhuma ferramenta, então ele só consegue responder em texto, sem ler arquivos, editar nada ou rodar comandos.
 - **Sem shell:** a pergunta é passada ao Claude Code como argumento de uma lista no `subprocess`, sem passar pelo terminal, o que evita injeção de comandos.
+
 
 ## Tecnologias
 
@@ -93,16 +106,17 @@ python claudinho.py
 
 O Claudinho fica "dormindo" até ouvir **"oi claudinho"**. Você pode:
 
-- Dizer **"oi claudinho"**, esperar ele responder **"Sim?"** e falar o comando ou a pergunta <!-- ✏️ ALTERADO -->
-- Ou falar tudo de uma vez: **"oi claudinho, modo estudo"** ou **"oi claudinho, qual é a capital da Noruega"** <!-- ✏️ ALTERADO -->
+- Dizer **"oi claudinho"**, esperar ele responder **"Sim?"** e falar o comando ou a pergunta
+- Ou falar tudo de uma vez: **"oi claudinho, modo estudo"** ou **"oi claudinho, qual é a capital da Noruega"**
 
-Se nenhum comando for dito em 8 segundos, ele volta a dormir. Para sair, aperte `Ctrl + C`.
+Se nenhum comando for dito em 8 segundos, ele volta a dormir. Para sair, aperte `Ctrl + C` no terminal.
 
 Para testar as partes separadamente:
 - `python teste_microfone.py`: só o reconhecimento de voz
 - `python teste_voz.py`: só a voz do Claudinho
 - `python comandos.py`: os comandos, digitando em vez de falar
 - `python cerebro.py`: as perguntas ao Claude, digitando em vez de falar
+- `python interface.py`: uma demonstração do orbe passando por todos os estados-->
 
 ## Estrutura do projeto
 
@@ -113,6 +127,7 @@ claudinho-assistente/
 ├── claudinho.py          # Assistente principal
 ├── cerebro.py            # Perguntas ao Claude via Claude Code
 ├── comandos.py           # Modos e comandos de voz
+├── interface.py          # Orbe pulsante (tkinter)
 ├── teste_microfone.py    # Teste do reconhecimento de voz
 ├── teste_voz.py          # Teste da síntese de voz
 ├── requirements.txt      # Dependências do projeto
