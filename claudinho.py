@@ -1,7 +1,9 @@
 import json
 import os
 import queue
+import signal
 import sys
+import threading
 import time
 
 import numpy as np
@@ -11,6 +13,7 @@ from vosk import Model, KaldiRecognizer
 
 from cerebro import perguntar_ao_claude
 from comandos import encontrar_comando, executar_comando
+from interface import Orbe
 
 CAMINHO_MODELO = "modelos/vosk-model-small-pt-0.3"
 CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"
@@ -102,35 +105,30 @@ def descartar_audio_acumulado(reconhecedor):
     reconhecedor.Reset()
 
 
-def responder(voz, reconhecedor, texto):
-    """Mostra a resposta na tela, fala em voz alta e limpa o áudio acumulado."""
+def responder(voz, reconhecedor, orbe, texto):
+    """Mostra a resposta no terminal e no orbe, fala em voz alta e limpa o áudio acumulado."""  # ✏️ ALTERADO
     print(f"Claudinho: {texto}", flush=True)
+    orbe.mostrar("falando", texto)  # 🆕 NOVO
     falar(voz, texto)
     descartar_audio_acumulado(reconhecedor)
 
 
-def atender(voz, reconhecedor, texto):
+def atender(voz, reconhecedor, orbe, texto):
     """Decide se o texto é um comando ou uma pergunta para o Claude, e responde em voz alta."""
     print(f"Você disse: {texto}", flush=True)
 
     if encontrar_comando(texto) is not None:
         resposta = executar_comando(texto)
     else:
-        responder(voz, reconhecedor, "Deixa eu pensar...")
+        responder(voz, reconhecedor, orbe, "Deixa eu pensar...")
+        orbe.mostrar("pensando", "Pensando...")
         resposta = perguntar_ao_claude(texto)
 
-    responder(voz, reconhecedor, resposta)
+    responder(voz, reconhecedor, orbe, resposta)
 
 
-def main():
-    reconhecedor = carregar_reconhecedor()
-    if reconhecedor is None:
-        return
-
-    voz = carregar_voz()
-    if voz is None:
-        return
-
+def ouvir(voz, reconhecedor, orbe):
+    """Loop do microfone. Roda numa thread separada da janela do orbe."""
     acordado = False
     hora_que_acordou = 0
 
@@ -149,6 +147,7 @@ def main():
             if acordado and time.time() - hora_que_acordou > TEMPO_ESPERA_COMANDO:
                 acordado = False
                 print("Ninguém falou nada... voltando a dormir.", flush=True)
+                orbe.esconder()  # 🆕 NOVO
 
             if not reconhecedor.AcceptWaveform(dados):
                 continue
@@ -158,22 +157,54 @@ def main():
                 continue
 
             if acordado:
-                atender(voz, reconhecedor, texto)
+                atender(voz, reconhecedor, orbe, texto)
                 acordado = False
                 print("Voltando a dormir...", flush=True)
+                orbe.esconder()  # 🆕 NOVO
             elif PALAVRA_ATIVACAO in texto:
                 resto = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
                 if resto:
-                    atender(voz, reconhecedor, resto)
+                    atender(voz, reconhecedor, orbe, resto)
                     print("Voltando a dormir...", flush=True)
+                    orbe.esconder()  # 🆕 NOVO
                 else:
-                    responder(voz, reconhecedor, "Sim?")
+                    responder(voz, reconhecedor, orbe, "Sim?")
+                    orbe.mostrar("ouvindo", "Estou ouvindo...")  # 🆕 NOVO
                     acordado = True
                     hora_que_acordou = time.time()
 
 
-if __name__ == "__main__":
+def rodar_assistente(voz, reconhecedor, orbe):
+    """Roda o ouvir() e fecha a janela se der erro, para o programa não ficar aberto sem funcionar."""
     try:
-        main()
-    except KeyboardInterrupt:
-        print("\nEncerrado.")
+        ouvir(voz, reconhecedor, orbe)
+    except Exception as erro:
+        print(f"ERRO no assistente: {erro}", flush=True)
+        orbe.fechar()
+
+
+# main() ficou só com a preparação. O loop do microfone foi para o ouvir().
+def main():
+    reconhecedor = carregar_reconhecedor()
+    if reconhecedor is None:
+        return
+
+    voz = carregar_voz()
+    if voz is None:
+        return
+
+    orbe = Orbe()  # 🆕 NOVO
+
+    # função dentro da função, para tratar o Ctrl+C
+    def ao_apertar_ctrl_c(sinal, quadro):
+        print("\nEncerrado.", flush=True)
+        orbe.fechar()
+
+    signal.signal(signal.SIGINT, ao_apertar_ctrl_c)
+
+    threading.Thread(target=rodar_assistente, args=(voz, reconhecedor, orbe), daemon=True).start()
+    orbe.iniciar()  # 🆕 NOVO
+
+
+if __name__ == "__main__":
+    main()
