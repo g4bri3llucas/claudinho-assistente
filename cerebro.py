@@ -6,7 +6,7 @@ MODELO = "haiku"
 TEMPO_LIMITE = 60
 
 INSTRUCOES = (
-    "Você é o Claudinho, um assistente de voz em português do Brasil."
+    "Você é o Claudinho, um assistente de voz em português do Brasil. "
     "Responda em no máximo duas frases curtas, sem markdown, sem emojis e sem listas, "
     "porque a resposta será lida em voz alta."
 )
@@ -37,6 +37,7 @@ def perguntar_ao_claude(pergunta):
             text=True,
             encoding="utf-8",
             timeout=TEMPO_LIMITE,
+            creationflags=subprocess.CREATE_NO_WINDOW,
         )
     except FileNotFoundError:
         print("ERRO: o comando 'claude' não foi encontrado. Ele está no PATH?", flush=True)

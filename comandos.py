@@ -5,11 +5,14 @@ import webbrowser
 from datetime import datetime
 
 
-#-------------------------------- Funções de utilidade ---------------------------------
+COMANDO_DESLIGAR = "modo desligar"
+
+
+# ---------- Ações básicas ----------
 
 def abrir_vscode():
     """Abre o VS Code pelo comando "code", que o instalador coloca no PATH."""
-    subprocess.Popen("code", shell=True)
+    subprocess.Popen("code", shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
 def abrir_spotify():
@@ -22,8 +25,7 @@ def abrir_steam():
     os.startfile("steam://open/main")
 
 
-#-------------------- Comandos (cada um devolve oque o Claudinho vai falar) ---------------------
-
+# ---------- Comandos (cada um devolve o que o Claudinho vai falar) ----------
 
 def modo_estudo():
     abrir_vscode()
@@ -39,7 +41,7 @@ def modo_jogo():
 def modo_foco():
     abrir_vscode()
     abrir_spotify()
-    return "Modo foco ativado. Abrindo o  VS Code e o Spotify."
+    return "Modo foco ativado. Abrindo o VS Code e o Spotify."
 
 
 def abrir_navegador():
@@ -48,7 +50,7 @@ def abrir_navegador():
 
 
 def dizer_horas():
-    agora =datetime.now()
+    agora = datetime.now()
     horas = agora.hour
     minutos = agora.minute
     palavra_hora = "hora" if horas == 1 else "horas"
@@ -56,18 +58,24 @@ def dizer_horas():
     return f"Agora são {horas} {palavra_hora} e {minutos} {palavra_minuto}."
 
 
-#-------------------------- Tabela de comandos ---------------------------------------
+def desligar():
+    """Só devolve a despedida. Quem desliga de verdade é o claudinho.py."""
+    return "Desligando. Até mais!"
+
+
+# ---------- Tabela de comandos ----------
 
 COMANDOS = {
     "modo estudo": modo_estudo,
     "modo jogo": modo_jogo,
     "modo foco": modo_foco,
-    "abrir navegador": abrir_navegador,
+    "abre o navegador": abrir_navegador,
     "que horas são": dizer_horas,
+    COMANDO_DESLIGAR: desligar,
 }
 
 
-#-------------------------------Lógica para encontrar e executar -------------------------------
+# ---------- Lógica para encontrar e executar ----------
 
 def encontrar_comando(texto):
     """Procura o comando mais parecido com o texto ouvido. Devolve a frase do comando, ou None."""
