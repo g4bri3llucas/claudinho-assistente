@@ -12,9 +12,11 @@ from piper import PiperVoice
 from vosk import Model, KaldiRecognizer
 
 from cerebro import perguntar_ao_claude
-from comandos import encontrar_comando, executar_comando
+from comandos import COMANDO_DESLIGAR, encontrar_comando, executar_comando
 from interface import Orbe
 
+PASTA_PROJETO = os.path.dirname(os.path.abspath(__file__))
+ARQUIVO_LOG = "claudinho.log"
 CAMINHO_MODELO = "modelos/vosk-model-small-pt-0.3"
 CAMINHO_VOZ = "vozes/pt_BR-faber-medium.onnx"
 TAXA_AMOSTRAGEM = 16000
@@ -25,6 +27,18 @@ TEMPO_ESPERA_COMANDO = 8
 
 
 fila_audio = queue.Queue()
+
+
+def preparar_ambiente():
+    """Ajusta a pasta de trabalho e, sem terminal (pythonw), manda os prints para um arquivo de log."""
+    os.chdir(PASTA_PROJETO)
+
+    if sys.stdout is None:
+        arquivo_log = open(ARQUIVO_LOG, "a", encoding="utf-8", buffering=1)
+        sys.stdout = arquivo_log
+        sys.stderr = arquivo_log
+
+    print(f"\n===== Claudinho iniciado em {time.strftime('%d/%m/%Y %H:%M:%S')} =====", flush=True)
 
 
 def verificar_modelo():
@@ -106,18 +120,19 @@ def descartar_audio_acumulado(reconhecedor):
 
 
 def responder(voz, reconhecedor, orbe, texto):
-    """Mostra a resposta no terminal e no orbe, fala em voz alta e limpa o áudio acumulado."""  # ✏️ ALTERADO
+    """Mostra a resposta no terminal e no orbe, fala em voz alta e limpa o áudio acumulado."""
     print(f"Claudinho: {texto}", flush=True)
-    orbe.mostrar("falando", texto)  # 🆕 NOVO
+    orbe.mostrar("falando", texto)
     falar(voz, texto)
     descartar_audio_acumulado(reconhecedor)
 
 
 def atender(voz, reconhecedor, orbe, texto):
-    """Decide se o texto é um comando ou uma pergunta para o Claude, e responde em voz alta."""
+    """Responde a um comando ou pergunta. Devolve True se o pedido foi para desligar."""
     print(f"Você disse: {texto}", flush=True)
 
-    if encontrar_comando(texto) is not None:
+    frase = encontrar_comando(texto)
+    if frase is not None:
         resposta = executar_comando(texto)
     else:
         responder(voz, reconhecedor, orbe, "Deixa eu pensar...")
@@ -125,6 +140,7 @@ def atender(voz, reconhecedor, orbe, texto):
         resposta = perguntar_ao_claude(texto)
 
     responder(voz, reconhecedor, orbe, resposta)
+    return frase == COMANDO_DESLIGAR
 
 
 def ouvir(voz, reconhecedor, orbe):
@@ -139,7 +155,10 @@ def ouvir(voz, reconhecedor, orbe):
         channels=1,
         callback=receber_audio,
     ):
-        print(f'Dormindo... diga "{PALAVRA_ATIVACAO}" para me acordar. (Ctrl+C para sair.)', flush=True)
+        print(f'Dormindo... diga "{PALAVRA_ATIVACAO}" para me acordar. ("modo desligar" ou Ctrl+C para sair.)', flush=True)
+        orbe.mostrar("ouvindo", "Claudinho pronto!")
+        time.sleep(2)
+        orbe.esconder()
 
         while True:
             dados = fila_audio.get()
@@ -147,7 +166,7 @@ def ouvir(voz, reconhecedor, orbe):
             if acordado and time.time() - hora_que_acordou > TEMPO_ESPERA_COMANDO:
                 acordado = False
                 print("Ninguém falou nada... voltando a dormir.", flush=True)
-                orbe.esconder()  # 🆕 NOVO
+                orbe.esconder()
 
             if not reconhecedor.AcceptWaveform(dados):
                 continue
@@ -157,21 +176,25 @@ def ouvir(voz, reconhecedor, orbe):
                 continue
 
             if acordado:
-                atender(voz, reconhecedor, orbe, texto)
-                acordado = False
-                print("Voltando a dormir...", flush=True)
-                orbe.esconder()  # 🆕 NOVO
+                pedido = texto
             elif PALAVRA_ATIVACAO in texto:
-                resto = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
-                if resto:
-                    atender(voz, reconhecedor, orbe, resto)
-                    print("Voltando a dormir...", flush=True)
-                    orbe.esconder()  # 🆕 NOVO
-                else:
+                pedido = texto.split(PALAVRA_ATIVACAO, 1)[1].strip()
+                if not pedido:
                     responder(voz, reconhecedor, orbe, "Sim?")
-                    orbe.mostrar("ouvindo", "Estou ouvindo...")  # 🆕 NOVO
+                    orbe.mostrar("ouvindo", "Estou ouvindo...")
                     acordado = True
                     hora_que_acordou = time.time()
+                    continue
+            else:
+                continue
+
+            if atender(voz, reconhecedor, orbe, pedido):
+                orbe.fechar()
+                return
+
+            acordado = False
+            print("Voltando a dormir...", flush=True)
+            orbe.esconder()
 
 
 def rodar_assistente(voz, reconhecedor, orbe):
@@ -183,8 +206,9 @@ def rodar_assistente(voz, reconhecedor, orbe):
         orbe.fechar()
 
 
-# main() ficou só com a preparação. O loop do microfone foi para o ouvir().
 def main():
+    preparar_ambiente()
+
     reconhecedor = carregar_reconhecedor()
     if reconhecedor is None:
         return
@@ -193,9 +217,8 @@ def main():
     if voz is None:
         return
 
-    orbe = Orbe()  # 🆕 NOVO
+    orbe = Orbe()
 
-    # função dentro da função, para tratar o Ctrl+C
     def ao_apertar_ctrl_c(sinal, quadro):
         print("\nEncerrado.", flush=True)
         orbe.fechar()
@@ -203,7 +226,7 @@ def main():
     signal.signal(signal.SIGINT, ao_apertar_ctrl_c)
 
     threading.Thread(target=rodar_assistente, args=(voz, reconhecedor, orbe), daemon=True).start()
-    orbe.iniciar()  # 🆕 NOVO
+    orbe.iniciar()
 
 
 if __name__ == "__main__":

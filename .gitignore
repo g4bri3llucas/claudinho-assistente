@@ -1,7 +1,7 @@
 # Ambiente virtual
 .venv/
 
-# Modelos de voz
+# Modelos de voz (pesados, cada um baixa o seu)
 modelos/
 vozes/
 
@@ -9,7 +9,10 @@ vozes/
 __pycache__/
 *.pyc
 
-# Variáveis de ambiente
+# Logs (podem conter o que você falou para o Claudinho)
+*.log
+
+# Variáveis de ambiente (vão guardar chaves de API no futuro)
 .env
 
 # Configurações pessoais do editor
